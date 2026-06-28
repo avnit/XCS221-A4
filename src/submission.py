@@ -3,17 +3,11 @@ from game import Directions
 import random, util
 
 from game import Agent
-# BEGIN_HIDE
-# END_HIDE
 
 class ReflexAgent(Agent):
   """
     A reflex agent chooses an action at each choice point by examining
     its alternatives via a state evaluation function.
-
-    The code below is provided as a guide.  You are welcome to change
-    it in any way you see fit, so long as you don't touch our method
-    headers.
   """
   def __init__(self):
     self.lastPositions = []
@@ -23,101 +17,33 @@ class ReflexAgent(Agent):
   def getAction(self, gameState):
     """
     getAction chooses among the best options according to the evaluation function.
-
-    getAction takes a GameState and returns some Directions.X for some X in the set {North, South, West, East, Stop}
-    ------------------------------------------------------------------------------
-    Description of GameState and helper functions:
-
-    A GameState specifies the full game state, including the food, capsules,
-    agent configurations and score changes. In this function, the |gameState| argument
-    is an object of GameState class. Following are a few of the helper methods that you
-    can use to query a GameState object to gather information about the present state
-    of Pac-Man, the ghosts and the maze.
-
-    gameState.getLegalActions():
-        Returns the legal actions for the agent specified. Returns Pac-Man's legal moves by default.
-
-    gameState.generateSuccessor(agentIndex, action):
-        Returns the successor state after the specified agent takes the action.
-        Pac-Man is always agent 0.
-
-    gameState.getPacmanState():
-        Returns an AgentState object for pacman (in game.py)
-        state.configuration.pos gives the current position
-        state.getDirection() gives the travel vector
-
-    gameState.getGhostStates():
-        Returns list of AgentState objects for the ghosts
-
-    gameState.getNumAgents():
-        Returns the total number of agents in the game
-
-    gameState.getScore():
-        Returns the score corresponding to the current state of the game
-
-
-    The GameState class is defined in pacman.py and you might want to look into that for
-    other helper methods, though you don't need to.
     """
-    # Collect legal moves and successor states
     legalMoves = gameState.getLegalActions()
-
-    # Choose one of the best actions
     scores = [self.evaluationFunction(gameState, action) for action in legalMoves]
     bestScore = max(scores)
     bestIndices = [index for index in range(len(scores)) if scores[index] == bestScore]
-    chosenIndex = random.choice(bestIndices) # Pick randomly among the best
-
-    # BEGIN_HIDE
-    # END_HIDE
-
+    chosenIndex = random.choice(bestIndices)
     return legalMoves[chosenIndex]
 
   def evaluationFunction(self, currentGameState, action):
     """
     The evaluation function takes in the current and proposed successor
     GameStates (pacman.py) and returns a number, where higher numbers are better.
-
-    The code below extracts some useful information from the state, like the
-    remaining food (oldFood) and Pacman position after moving (newPos).
-    newScaredTimes holds the number of moves that each ghost will remain
-    scared because of Pacman having eaten a power pellet.
     """
-    # Useful information you can extract from a GameState (pacman.py)
     successorGameState = currentGameState.generatePacmanSuccessor(action)
-    newPos = successorGameState.getPacmanPosition()
-    oldFood = currentGameState.getFood()
-    newGhostStates = successorGameState.getGhostStates()
-    newScaredTimes = [ghostState.scaredTimer for ghostState in newGhostStates]
-
-    # BEGIN_HIDE
-    # END_HIDE
     return successorGameState.getScore()
 
 
 def scoreEvaluationFunction(currentGameState):
   """
     This default evaluation function just returns the score of the state.
-    The score is the same one displayed in the Pacman GUI.
-
-    This evaluation function is meant for use with adversarial search agents
-    (not reflex agents).
   """
   return currentGameState.getScore()
 
 class MultiAgentSearchAgent(Agent):
   """
     This class provides some common elements to all of your
-    multi-agent searchers.  Any methods defined here will be available
-    to the MinimaxPacmanAgent, AlphaBetaPacmanAgent & ExpectimaxPacmanAgent.
-
-    You *do not* need to make any changes here, but you can if you want to
-    add functionality to all your adversarial search agents.  Please do not
-    remove anything, however.
-
-    Note: this is an abstract class: one that should not be instantiated.  It's
-    only partially specified, and designed to be extended.  Agent (game.py)
-    is another abstract class.
+    multi-agent searchers.
   """
 
   def __init__(self, evalFn = 'scoreEvaluationFunction', depth = '2'):
@@ -136,36 +62,56 @@ class MinimaxAgent(MultiAgentSearchAgent):
   def getAction(self, gameState):
     """
       Returns the minimax action from the current gameState using self.depth
-      and self.evaluationFunction. Terminal states can be found by one of the following:
-      pacman won, pacman lost or there are no legal moves.
-
-      Here are some method calls that might be useful when implementing minimax.
-
-      gameState.getLegalActions(agentIndex):
-        Returns a list of legal actions for an agent
-        agentIndex=0 means Pacman, ghosts are >= 1
-
-      gameState.generateSuccessor(agentIndex, action):
-        Returns the successor game state after an agent takes an action
-
-      gameState.getNumAgents():
-        Returns the total number of agents in the game
-
-      gameState.getScore():
-        Returns the score corresponding to the current state of the game
-
-      gameState.isWin():
-        Returns True if it's a winning state
-
-      gameState.isLose():
-        Returns True if it's a losing state
-
-      self.depth:
-        The depth to which search should continue
-
+      and self.evaluationFunction.
     """
-    pass
     # ### START CODE HERE ###
+    # Handle terminal state edge case where no actions are possible.
+    if gameState.isWin() or gameState.isLose():
+        return Directions.STOP
+
+    def minimax_value(state, agentIndex, depth):
+        num_agents = state.getNumAgents()
+        
+        # If terminal state, return evaluation
+        if depth == 0 or state.isWin() or state.isLose():
+            return self.evaluationFunction(state)
+
+        # Pac-Man's turn (MAX node)
+        if agentIndex == 0:
+            max_val = -float('inf')
+            for action in state.getLegalActions(agentIndex):
+                successor = state.generateSuccessor(agentIndex, action)
+                val = minimax_value(successor, 1, depth)
+                max_val = max(max_val, val)
+            return max_val
+
+        # Ghosts' turn (MIN node)
+        else:
+            min_val = float('inf')
+            next_agent = agentIndex + 1
+            next_depth = depth
+            
+            if next_agent == num_agents:
+                next_agent = 0
+                next_depth -= 1
+
+            for action in state.getLegalActions(agentIndex):
+                successor = state.generateSuccessor(agentIndex, action)
+                val = minimax_value(successor, next_agent, next_depth)
+                min_val = min(min_val, val)
+            return min_val
+
+    best_action = None
+    max_score = -float('inf')
+    
+    for action in gameState.getLegalActions(0):
+        successor_state = gameState.generateSuccessor(0, action)
+        score = minimax_value(successor_state, 1, self.depth)
+        if score > max_score:
+            max_score = score
+            best_action = action
+            
+    return best_action
     # ### END CODE HERE ###
 
 ######################################################################################
@@ -180,8 +126,61 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
     """
       Returns the minimax action using self.depth and self.evaluationFunction
     """
-    pass
     # ### START CODE HERE ###
+    # Handle terminal state edge case.
+    if gameState.isWin() or gameState.isLose():
+        return Directions.STOP
+
+    def alpha_beta_pruning(state, agentIndex, depth, alpha, beta):
+        num_agents = state.getNumAgents()
+
+        if depth == 0 or state.isWin() or state.isLose():
+            return self.evaluationFunction(state)
+
+        # Pac-Man's turn (MAX node)
+        if agentIndex == 0:
+            max_val = -float('inf')
+            for action in state.getLegalActions(agentIndex):
+                successor = state.generateSuccessor(agentIndex, action)
+                val = alpha_beta_pruning(successor, 1, depth, alpha, beta)
+                max_val = max(max_val, val)
+                if max_val > beta:
+                    return max_val  # Prune
+                alpha = max(alpha, max_val)
+            return max_val
+
+        # Ghosts' turn (MIN node)
+        else:
+            min_val = float('inf')
+            next_agent = agentIndex + 1
+            next_depth = depth
+            if next_agent == num_agents:
+                next_agent = 0
+                next_depth -= 1
+
+            for action in state.getLegalActions(agentIndex):
+                successor = state.generateSuccessor(agentIndex, action)
+                val = alpha_beta_pruning(successor, next_agent, next_depth, alpha, beta)
+                min_val = min(min_val, val)
+                if min_val < alpha:
+                    return min_val  # Prune
+                beta = min(beta, min_val)
+            return min_val
+
+    best_action = None
+    max_score = -float('inf')
+    alpha = -float('inf')
+    beta = float('inf')
+    
+    for action in gameState.getLegalActions(0):
+        successor_state = gameState.generateSuccessor(0, action)
+        score = alpha_beta_pruning(successor_state, 1, self.depth, alpha, beta)
+        if score > max_score:
+            max_score = score
+            best_action = action
+        alpha = max(alpha, max_score)
+        
+    return best_action
     # ### END CODE HERE ###
 
 ######################################################################################
@@ -195,12 +194,57 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
   def getAction(self, gameState):
     """
       Returns the expectimax action using self.depth and self.evaluationFunction
-
-      All ghosts should be modeled as choosing uniformly at random from their
-      legal moves.
     """
-    pass
     # ### START CODE HERE ###
+    # Handle terminal state edge case.
+    if gameState.isWin() or gameState.isLose():
+        return Directions.STOP
+
+    def expectimax_value(state, agentIndex, depth):
+        num_agents = state.getNumAgents()
+
+        if depth == 0 or state.isWin() or state.isLose():
+            return self.evaluationFunction(state)
+
+        # Pac-Man's turn (MAX node)
+        if agentIndex == 0:
+            max_val = -float('inf')
+            for action in state.getLegalActions(agentIndex):
+                successor = state.generateSuccessor(agentIndex, action)
+                val = expectimax_value(successor, 1, depth)
+                max_val = max(max_val, val)
+            return max_val
+
+        # Ghosts' turn (EXPECTATION node)
+        else:
+            legal_actions = state.getLegalActions(agentIndex)
+            if not legal_actions:
+                return self.evaluationFunction(state)
+
+            expected_val = 0
+            next_agent = agentIndex + 1
+            next_depth = depth
+            if next_agent == num_agents:
+                next_agent = 0
+                next_depth -= 1
+
+            for action in legal_actions:
+                successor = state.generateSuccessor(agentIndex, action)
+                expected_val += expectimax_value(successor, next_agent, next_depth)
+            
+            return expected_val / len(legal_actions)
+
+    best_action = None
+    max_score = -float('inf')
+    
+    for action in gameState.getLegalActions(0):
+        successor_state = gameState.generateSuccessor(0, action)
+        score = expectimax_value(successor_state, 1, self.depth)
+        if score > max_score:
+            max_score = score
+            best_action = action
+            
+    return best_action
     # ### END CODE HERE ###
 
 ######################################################################################
@@ -210,11 +254,44 @@ def betterEvaluationFunction(currentGameState):
   """
     Your extreme, unstoppable evaluation function (problem 4).
 
-    DESCRIPTION: <write something here so we know what you did>
+    DESCRIPTION: This evaluation function is designed for aggressive, high-scoring play.
+    It strongly incentivizes survival by applying a huge penalty for proximity to active ghosts.
+    It encourages eating food by rewarding closeness to the nearest pellet and penalizing the
+    total number of remaining food and capsules. The final score is a weighted combination
+    of these heuristics, built on top of the base game score.
   """
-  pass
   # ### START CODE HERE ###
+  pacman_pos = currentGameState.getPacmanPosition()
+  food_list = currentGameState.getFood().asList()
+  ghost_states = currentGameState.getGhostStates()
+  capsules = currentGameState.getCapsules()
+  score = currentGameState.getScore()
+
+  # 1. Ghost Proximity: Survival is the top priority.
+  for ghost in ghost_states:
+      dist = manhattanDistance(pacman_pos, ghost.getPosition())
+      # If an active ghost is 1 step away, this state is disastrous.
+      if ghost.scaredTimer == 0 and dist <= 1:
+          return -float('inf')
+
+  # 2. Food Evaluation: Winning the game is the main goal.
+  if not food_list:
+      return float('inf') # No food left means a win.
+
+  # Calculate distance to the closest food pellet.
+  min_food_dist = min([manhattanDistance(pacman_pos, food) for food in food_list])
+
+  # 3. Feature Combination (Heuristics)
+  # Reward for being close to food. Add a small constant to avoid division by zero.
+  score += 1.0 / (min_food_dist + 1e-6)
+  # Penalty for the number of food pellets remaining.
+  score -= 4.0 * len(food_list)
+  # Penalty for remaining capsules to encourage eating them.
+  score -= 20 * len(capsules)
+
+  return score
   # ### END CODE HERE ###
 
 # Abbreviation
 better = betterEvaluationFunction
+
